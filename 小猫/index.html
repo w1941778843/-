@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>庄园保卫战：旗舰版</title>
+    <style>
+        body { margin: 0; background: #2c3e50; color: white; display: flex; flex-direction: column; align-items: center; }
+        #game-container { display: flex; margin-top: 20px; }
+        #canvas { border: 5px solid #5d4037; background: #78a834; cursor: pointer; }
+        #shop { width: 150px; background: #34495e; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+        .shop-item { padding: 10px; background: #27ae60; cursor: pointer; text-align: center; border-radius: 5px; }
+        .shop-item:hover { background: #2ecc71; }
+    </style>
+</head>
+<body>
+    <h1>庄园保卫战 - 阳光: <span id="sunCount">150</span></h1>
+    <div id="game-container">
+        <canvas id="canvas" width="800" height="400"></canvas>
+        <div id="shop">
+            <div class="shop-item" onclick="selectItem('pea')">豌豆射手 (50)</div>
+            <div class="shop-item" onclick="selectItem('bomb')">紧急炸弹 (150)</div>
+        </div>
+    </div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let sun = 150, plants = [], zombies = [], bullets = [], items = [];
+    let selectedItem = null;
+
+    function selectItem(type) {
+        if (type === 'pea') selectedItem = 'pea';
+        if (type === 'bomb' && sun >= 150) {
+            sun -= 150; zombies = []; // 立即清场
+            updateUI();
+        }
+    }
+
+    function updateUI() { document.getElementById('sunCount').innerText = sun; }
+
+    canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = Math.floor((e.clientX - rect.left) / 80) * 80 + 40;
+        const y = Math.floor((e.clientY - rect.top) / 80) * 80 + 40;
+
+        if (selectedItem === 'pea' && sun >= 50) {
+            plants.push({x, y, hp: 100});
+            sun -= 50;
+            selectedItem = null;
+            updateUI();
+        }
+    });
+
+    function loop() {
+        ctx.clearRect(0, 0, 800, 400);
+        // 生成僵尸
+        if (Math.random() < 0.01) zombies.push({x: 820, y: Math.floor(Math.random()*5)*80 + 40, hp: 10, maxHp: 10});
+
+        // 绘制植物及攻击
+        plants.forEach(p => {
+            ctx.font = "30px Arial"; ctx.fillText("🌱", p.x-15, p.y+10);
+            if(Math.random() < 0.02) bullets.push({x: p.x, y: p.y});
+        });
+
+        // 绘制僵尸及血条
+        zombies.forEach((z, i) => {
+            z.x -= 0.3;
+            ctx.fillText("🧟", z.x-15, z.y+10);
+            // 血条
+            ctx.fillStyle = "red"; ctx.fillRect(z.x-15, z.y-25, 40, 5);
+            ctx.fillStyle = "lime"; ctx.fillRect(z.x-15, z.y-25, 40 * (z.hp/z.maxHp), 5);
+            if(z.x < 0) alert("庄园失守！");
+        });
+
+        // 子弹逻辑
+        bullets.forEach((b, i) => {
+            b.x += 4; ctx.fillStyle="yellow"; ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, 7); ctx.fill();
+            zombies.forEach(z => {
+                if(Math.abs(b.x-z.x)<20 && Math.abs(b.y-z.y)<20) {
+                    z.hp--; bullets.splice(i, 1);
+                    if(z.hp <= 0) { zombies.splice(zombies.indexOf(z), 1); sun += 20; updateUI(); }
+                }
+            });
+        });
+
+        requestAnimationFrame(loop);
+    }
+    loop();
+</script>
+</body>
+</html>
